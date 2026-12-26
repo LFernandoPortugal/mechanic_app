@@ -7,7 +7,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROLE_BADGE_CLASSES, ROLE_ROUTE_MAP, ROLE_META } from '@/types';
 import { ClipboardList, Wrench, DollarSign, BarChart3, ShieldCheck, Package, ArrowRight, Settings, Users2, Crown } from 'lucide-react';
-import { useRealtimeJobs } from '@/hooks/useRealtimeJobs';
 import { AdminDashboard } from '@/components/dashboard/AdminDashboard';
 
 interface NavCard {
@@ -146,10 +145,7 @@ function UnauthenticatedHomeRedirect() {
 
 function LegacyHome() {
   const { t } = useLanguage();
-  const { user, userProfile, workshopSettings, hasAnyRole, hasRole, loading } = useAuth();
-  
-  const isAdmin = hasRole('ADMIN');
-  const { jobs } = useRealtimeJobs({ all: isAdmin });
+  const { user, userProfile, hasAnyRole, hasRole, loading } = useAuth();
 
   const visibleCards = user && userProfile
     ? allCards.filter((card) => {
@@ -180,119 +176,6 @@ function LegacyHome() {
               </span>
             );
           })}
-        </div>
-      )}
-
-      {/* Real-time KPI Dashboard for Admins */}
-      {isAdmin && jobs.length > 0 && (
-        <div className="w-full max-w-5xl mb-10 animate-fade-in space-y-6">
-          <div className="flex items-center justify-between border-b border-border/40 pb-2">
-            <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 rounded-full bg-primary" />
-              Vista General del Taller (En Vivo)
-            </h2>
-            <span className="text-[11px] text-muted-foreground bg-zinc-900/60 dark:bg-black/30 border border-border/40 px-2.5 py-0.5 rounded font-mono">
-              {jobs.filter(j => j.status !== 'Delivered').length} Vehículos Activos
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Daily Revenue Card */}
-            <div className="metric-card flex flex-col justify-between border-l-4 border-l-primary p-5">
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ingresos de Hoy</p>
-                <h3 className="mt-2 font-mono text-3xl font-black text-primary">
-                  {workshopSettings?.currencySymbol || "$"}{(() => {
-                    const todayStr = new Date().toISOString().split('T')[0];
-                    return jobs.reduce((sum, job) => {
-                      if (!job.payments) return sum;
-                      const jobPaymentsToday = job.payments
-                        .filter(p => p.date && p.date.startsWith(todayStr))
-                        .reduce((s, p) => s + p.amount, 0);
-                      return sum + jobPaymentsToday;
-                    }, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                  })()}
-                </h3>
-              </div>
-              <p className="text-[10px] text-muted-foreground mt-3 pt-2 border-t border-border/20">
-                Suma total de cobros realizados hoy
-              </p>
-            </div>
-
-            {/* Shop Occupancy Card */}
-            <div className="metric-card flex flex-col justify-between border-l-4 border-l-warning p-5">
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ocupación</p>
-                <div className="flex items-baseline justify-between mt-2">
-                  <h3 className="font-mono text-3xl font-black text-warning">
-                    {jobs.filter(j => j.status !== 'Delivered' && j.status !== 'Ready').length}
-                  </h3>
-                  <span className="text-xs text-muted-foreground font-light">vehículos en taller</span>
-                </div>
-              </div>
-              <div className="mt-3 pt-2 border-t border-border/20">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                  <div 
-                    className="h-1.5 rounded-full bg-warning transition-all duration-500"
-                    style={{ 
-                      width: `${Math.min(100, (jobs.filter(j => j.status !== 'Delivered' && j.status !== 'Ready').length / 12) * 100)}%` 
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Actions Required Card */}
-            <div className="metric-card flex flex-col justify-between border-l-4 border-l-primary p-5">
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Atención Requerida</p>
-                <div className="flex flex-col gap-1.5 mt-2">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground font-light">Sin Técnico:</span>
-                    <span className="rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 font-mono font-bold text-primary">
-                      {jobs.filter(j => !j.technicianId && j.status !== 'Delivered').length}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground font-light">Esperando Cotización:</span>
-                    <span className="font-bold text-amber-400 font-mono bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-500/20">
-                      {jobs.filter(j => j.status === 'Diagnosis').length}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <p className="text-[10px] text-muted-foreground mt-3 pt-2 border-t border-border/20">
-                Órdenes que requieren acción inmediata
-              </p>
-            </div>
-          </div>
-
-          {/* Quick status breakdown bar */}
-          <div className="app-card flex flex-wrap items-center justify-between gap-4 rounded-xl p-4 text-xs">
-            <span className="font-bold text-muted-foreground uppercase tracking-widest text-[9px]">Pipeline Operativo:</span>
-            <div className="flex flex-wrap gap-3">
-              <span className="flex items-center gap-1.5 bg-zinc-900/60 dark:bg-black/30 px-2.5 py-1 rounded border border-border/40 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Recepción: <strong className="font-bold font-mono text-amber-400 ml-0.5">{jobs.filter(j => j.status === 'Reception').length}</strong>
-              </span>
-              <span className="flex items-center gap-1.5 bg-zinc-900/60 dark:bg-black/30 px-2.5 py-1 rounded border border-border/40 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                Diagnóstico: <strong className="ml-0.5 font-mono font-bold text-primary">{jobs.filter(j => j.status === 'Diagnosis').length}</strong>
-              </span>
-              <span className="flex items-center gap-1.5 bg-zinc-900/60 dark:bg-black/30 px-2.5 py-1 rounded border border-border/40 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-                Cotizando: <strong className="font-bold font-mono text-violet-400 ml-0.5">{jobs.filter(j => j.status === 'Approval' || j.status === 'Approved' || j.status === 'Ready').length}</strong>
-              </span>
-              <span className="flex items-center gap-1.5 bg-zinc-900/60 dark:bg-black/30 px-2.5 py-1 rounded border border-border/40 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
-                Reparación: <strong className="font-bold font-mono text-orange-400 ml-0.5">{jobs.filter(j => j.status === 'Repair').length}</strong>
-              </span>
-              <span className="flex items-center gap-1.5 bg-zinc-900/60 dark:bg-black/30 px-2.5 py-1 rounded border border-border/40 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
-                QC: <strong className="font-bold font-mono text-teal-400 ml-0.5">{jobs.filter(j => j.status === 'QC').length}</strong>
-              </span>
-            </div>
-          </div>
         </div>
       )}
 

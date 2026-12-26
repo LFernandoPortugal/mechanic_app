@@ -505,6 +505,7 @@ export async function searchInventoryItems(workshopId: string, term: string, lim
   }
 }
 
+/** Returns null only when the workshop is missing or forbidden; connection failures throw. */
 export async function getWorkshopSettings(workshopId: string): Promise<WorkshopSettings | null> {
   try {
     const docRef = doc(db, "settings", workshopId);
@@ -512,9 +513,9 @@ export async function getWorkshopSettings(workshopId: string): Promise<WorkshopS
     const defaults: WorkshopSettings = {
       workshopName: "SGA Auto",
       logoUrl: "",
-      address: "Av. Principal 123, Lima",
-      phone: "+51 900 123 456",
-      taxId: "20123456789", // Default Peruvian RUC
+      address: "",
+      phone: "",
+      taxId: "",
       termsAndConditions: "Al firmar, el cliente autoriza los diagnósticos y reparaciones presupuestadas.",
       demoMode: false,
       currencySymbol: "S/.",
@@ -536,7 +537,8 @@ export async function getWorkshopSettings(workshopId: string): Promise<WorkshopS
     return null;
   } catch (e) {
     console.error("Error fetching settings:", e);
-    return null;
+    if ((e as { code?: string }).code === "permission-denied") return null;
+    throw e;
   }
 }
 

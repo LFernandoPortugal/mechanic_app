@@ -6,12 +6,13 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getPayableTotal } from '@/lib/transactions';
 import { Job, WorkshopSettings } from '@/types';
 
 type QuotePdfJob = Pick<
   Job,
   'id' | 'vehicleId' | 'inspectionItems' | 'totalEstimate' | 'approvedAmount' | 'status'
-> & Partial<Pick<Job, 'clientId' | 'odometer' | 'clientPhone' | 'clientEmail' | 'startingFuel'>>;
+> & Partial<Pick<Job, 'clientId' | 'odometer' | 'clientPhone' | 'clientEmail' | 'startingFuel' | 'approvedAt'>>;
 
 const BRAND_COLOR: [number, number, number] = [16, 185, 129];   // Emerald-500
 const DARK_COLOR:  [number, number, number] = [24, 24, 27];     // zinc-900
@@ -28,9 +29,24 @@ function formatMoney(amount: number, symbol = '$'): string {
   return `${symbol}${amount.toFixed(2)}`;
 }
 
-function getLaborCost(job: QuotePdfJob): number {
-  const partsTotal = job.inspectionItems?.reduce((acc, item) => acc + (item.price || 0), 0) || 0;
-  return Math.max(0, job.totalEstimate - partsTotal);
+const isQuoteDecided = (job: QuotePdfJob) =>
+  !['Reception', 'Diagnosis', 'Approval'].includes(job.status);
+
+/** Before the customer decides, totals cover the whole quote; afterwards, only what was approved. */
+export function getPdfTotals(job: QuotePdfJob) {
+  const decided = isQuoteDecided(job);
+  const total = decided ? getPayableTotal(job) : job.totalEstimate || 0;
+  const quotedParts = (job.inspectionItems || [])
+    .filter((item) => !decided || item.approved !== false)
+    .reduce((sum, item) => sum + (item.price || 0), 0);
+  const laborCost = Math.max(0, total - quotedParts);
+  return { total, laborCost, partsCost: total - laborCost };
+}
+
+export function getApprovalLabel(job: QuotePdfJob, item: Job['inspectionItems'][number]): string {
+  if (!item.price) return 'Revisado';
+  if (!isQuoteDecided(job)) return 'Pendiente';
+  return item.approved === false ? 'Declinado' : 'Autorizado';
 }
 
 /**
@@ -158,7 +174,7 @@ export function generateQuotePDF(
       item.status,
       item.notes || '',
       item.price && item.price > 0 ? formatMoney(item.price, symbol) : 'Sin costo',
-      item.approved === false ? 'Declinado' : (item.price ? 'Autorizado' : 'Revisado'),
+      getApprovalLabel(job, item),
     ];
   });
 
@@ -198,14 +214,11 @@ export function generateQuotePDF(
 
   // ── Totals ──────────────────────────────────────────────────
   const finalY = getLastTableY(doc, y) + 8;
-  const laborCost = getLaborCost(job);
-  const partsCost = (job.totalEstimate || 0) - laborCost;
-  const approvedTotal = job.approvedAmount || job.totalEstimate || 0;
+  const { total, laborCost, partsCost } = getPdfTotals(job);
 
   const summaryX = pageWidth - margin - 70;
   const taxRate = workshop?.taxRate || 0;
   const taxName = workshop?.taxName || 'IGV';
-  const total = approvedTotal > 0 ? approvedTotal : job.totalEstimate || 0;
   const subtotal = taxRate > 0 ? total / (1 + taxRate / 100) : total;
   const taxAmount = total - subtotal;
 
@@ -252,8 +265,9 @@ export function generateQuotePDF(
   }
 
   // ── Status Badge ────────────────────────────────────────────
-  const statusLabel = job.status === 'Approved' ? 'APROBADO' : 'PENDIENTE DE APROBACIÓN';
-  const statusFill: [number, number, number] = job.status === 'Approved' ? BRAND_COLOR : [245, 158, 11];
+  const decided = isQuoteDecided(job);
+  const statusLabel = decided ? 'APROBADO' : 'PENDIENTE DE APROBACIÓN';
+  const statusFill: [number, number, number] = decided ? BRAND_COLOR : [245, 158, 11];
   doc.setFillColor(...statusFill);
   doc.roundedRect(margin, finalY - 5, 50, 10, 2, 2, 'F');
   doc.setTextColor(255, 255, 255);
@@ -400,14 +414,12 @@ export function generateReceiptPDF(
   y = getLastTableY(doc, y) + 8;
 
   // ── Totals Summary ──────────────────────────────────────────
-  const laborCost = getLaborCost(job);
-  const partsCost = (job.totalEstimate || 0) - laborCost;
+  const { total, laborCost, partsCost } = getPdfTotals(job);
   const totalPaid = (job.payments || []).reduce((s, p) => s + p.amount, 0);
 
   const summaryX = pageWidth - margin - 80;
   const taxRate = workshop?.taxRate || 0;
   const taxName = workshop?.taxName || 'IGV';
-  const total = job.totalEstimate || 0;
   const subtotal = taxRate > 0 ? total / (1 + taxRate / 100) : total;
   const taxAmount = total - subtotal;
 
@@ -466,7 +478,7 @@ export function generateReceiptPDF(
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text('✓ PAGADO COMPLETO', margin + 27.5, y + 5, { align: 'center' });
+  doc.text('PAGADO COMPLETO', margin + 27.5, y + 5, { align: 'center' });
 
   y += 48;
 

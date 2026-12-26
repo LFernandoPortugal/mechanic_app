@@ -5,14 +5,16 @@
  *
  * Size budget per Firestore document: 1 MB
  *   • Signature  ≈ 10-50 KB
- *   • Photo (800px JPEG 60%) ≈ 50-150 KB
+ *   • Photo (800px JPEG 60%) ≤ 100 KB
  *   • The UI accepts at most four photos and each encoded photo has a hard cap.
  */
 
 export const MAX_RECEPTION_PHOTOS = 4;
 export const MAX_SOURCE_IMAGE_BYTES = 15 * 1024 * 1024;
-export const MAX_IMAGE_DATA_URL_CHARS = 180_000;
+export const MAX_IMAGE_DATA_URL_CHARS = 100_000;
 export const MAX_SIGNATURE_DATA_URL_CHARS = 150_000;
+/** Leaves room in the 1 MiB document for the approval signature (~175 KB), payments and audit log. */
+export const MAX_ORDER_DATA_CHARS = 800_000;
 
 /**
  * Compress a File (from <input type="file">) → base64 data URL string.

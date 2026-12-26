@@ -302,5 +302,7 @@
   "settingsDesc": "Workshop preferences, logo, and billing data.",
 
   "downloadReceipt": "Download Payment Receipt (PDF)",
-  "liveUpdates": "Live"
+  "liveUpdates": "Live",
+  "removeLoggedItem": "Remove",
+  "orderPhotoLimit": "This order reached its photo limit. Remove a photo or an item with photos to continue."
 }

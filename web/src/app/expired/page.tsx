@@ -17,9 +17,9 @@ export default function ExpiredPage() {
     router.push("/login");
   };
 
-  const contactNumber = "+51900123456"; // Or fetch from config/env
+  const contactNumber = (process.env.NEXT_PUBLIC_SALES_WHATSAPP || "").replace(/\D/g, "");
   const whatsappMessage = `Hola, mi taller es "${userProfile?.workshopId || "sin taller asociado"}" y mi email es "${userProfile?.email}". Mi período de prueba en SGA ha expirado y me gustaría solicitar una extensión.`;
-  const whatsappLink = `https://wa.me/${contactNumber.replace(/[+\s]/g, "")}?text=${encodeURIComponent(whatsappMessage)}`;
+  const whatsappLink = `https://wa.me/${contactNumber}?text=${encodeURIComponent(whatsappMessage)}`;
 
   return (
     <div className="min-h-screen page-bg flex flex-col items-center justify-center p-4">
@@ -47,7 +47,7 @@ export default function ExpiredPage() {
             )}
 
             <div className="space-y-3 pt-2">
-              <a 
+              {contactNumber && <a
                 href={whatsappLink} 
                 target="_blank" 
                 rel="noopener noreferrer"
@@ -59,7 +59,7 @@ export default function ExpiredPage() {
                   <MessageSquare className="w-4 h-4 mr-2" />
                   {t("contactAdmin")}
                 </Button>
-              </a>
+              </a>}
 
               <Button 
                 onClick={handleSignOut} 

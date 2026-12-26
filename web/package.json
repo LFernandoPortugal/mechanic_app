@@ -14,18 +14,22 @@
     "e2e:emulators": "firebase emulators:start --only auth,firestore --project demo-mechanic-app",
     "test:e2e": "playwright test"
   },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.5",
+    "eslint-plugin-react-hooks": "7.0.1"
+  },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
     "@google-cloud/firestore": "^8.7.1",
     "@vercel/oidc": "^3.8.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "firebase": "^12.17.1",
+    "firebase": "^12.19.0",
     "google-auth-library": "^11.0.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",
     "lucide-react": "^0.574.0",
-    "next": "^16.3.0",
+    "next": "^16.5.3",
     "radix-ui": "^1.4.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -42,7 +46,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.3.0",
+    "eslint-config-next": "^16.5.3",
     "firebase-tools": "^15.26.0",
     "jsdom": "^29.1.1",
     "shadcn": "^3.8.5",
