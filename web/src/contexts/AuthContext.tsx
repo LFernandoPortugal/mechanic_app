@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, onAuthStateChanged, signOut as firebaseSignOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { doc, onSnapshot } from "firebase/firestore";
+import { toast } from "sonner";
 import { getUserProfile, getWorkshopSettings } from "@/lib/db";
 import { hasAnyAssignedRole, hasAssignedRole } from "@/lib/rbac";
 import { UserProfile, UserRole, WorkshopSettings } from "@/types";
@@ -34,6 +35,11 @@ const AuthContext = createContext<AuthContextType>({
   refreshSettings: async () => {},
 });
 
+const warnConnection = () => toast.warning(
+  "Conexión inestable. Seguimos intentando cargar tu taller…",
+  { id: "auth-connection" },
+);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -47,9 +53,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
+        setLoading(true);
+        let lastProfile: string | null = null;
         // Listen in real-time. If profile doc is deleted, evict session immediately.
         const userRef = doc(db, "users", firebaseUser.uid);
-        unsubscribeProfile = onSnapshot(userRef, async (docSnap) => {
+        unsubscribeProfile = onSnapshot(userRef, { includeMetadataChanges: true }, async (docSnap) => {
+          // An empty cached snapshot means "no server answer yet", not a deleted profile.
+          if (!docSnap.exists() && docSnap.metadata.fromCache) {
+            warnConnection();
+            return;
+          }
           if (!docSnap.exists()) {
             console.log("User profile deleted. Evicting session immediately...");
             await firebaseSignOut(auth);
@@ -61,6 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
           }
           const profile = docSnap.data() as UserProfile;
+          // Metadata-only events (connection drops and returns) must not reload the session.
+          const profileKey = JSON.stringify(profile);
+          if (profileKey === lastProfile) return;
+          lastProfile = profileKey;
           setUserProfile(profile);
 
           const isSuperAdmin = profile?.roles?.includes('SUPER_ADMIN');
@@ -79,7 +96,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
           }
 
-          const settings = await getWorkshopSettings(workshopId);
+          let settings: WorkshopSettings | null | undefined;
+          while (settings === undefined) {
+            try {
+              settings = await getWorkshopSettings(workshopId);
+            } catch {
+              warnConnection();
+              await new Promise((resolve) => setTimeout(resolve, 3000));
+            }
+            if (auth.currentUser?.uid !== firebaseUser.uid) return;
+          }
 
           // If the workshop was deleted in SuperAdmin (and user is not SuperAdmin), evict session
           if (!settings && !isSuperAdmin) {
@@ -173,7 +199,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTrialExpired(false);
       return;
     }
-    const settings = await getWorkshopSettings(wId);
+    let settings: WorkshopSettings | null;
+    try {
+      settings = await getWorkshopSettings(wId);
+    } catch {
+      warnConnection();
+      return;
+    }
     setWorkshopSettings(settings);
     
     const isSuperAdmin = userProfile?.roles.includes('SUPER_ADMIN');

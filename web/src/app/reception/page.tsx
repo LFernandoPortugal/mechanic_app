@@ -222,7 +222,7 @@ export default function Reception() {
              <Button onClick={() => router.push('/technician')} className="h-12 w-full bg-primary text-primary-foreground hover:brightness-95">
                 {t('goToTechnician')}
              </Button>
-             <Button onClick={() => { setCreatedJobId(null); setVehicle({ vin: "", make: "", model: "", plate: "", color: "", type: "auto" }); setClient({ name: "", phone: "", email: "" }); setSignatureDataUrl(null); setOdometer(""); setFuelLevel(50); setPhotos([]); }} variant="outline" className="w-full border-border text-muted-foreground h-10">
+             <Button onClick={() => { setCreatedJobId(null); setVehicle({ vin: "", make: "", model: "", plate: "", color: "", type: "auto" }); setClient({ name: "", phone: "", email: "" }); setSignatureDataUrl(null); setOdometer(""); setFuelLevel(50); setPhotos([]); setSymptoms(""); setFluids({ oil: "OK", coolant: "OK", brake: "OK" }); setValuables({ lockNut: false, sunglasses: false, documents: false, other: "" }); }} variant="outline" className="w-full border-border text-muted-foreground h-10">
                 {t('registerAnother')}
              </Button>
           </div>

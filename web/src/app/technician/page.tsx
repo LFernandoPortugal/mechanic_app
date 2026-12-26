@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { updateJob, assignTechnician } from "@/lib/db";
-import { uploadJobImage } from "@/lib/storage";
+import { MAX_ORDER_DATA_CHARS, uploadJobImage } from "@/lib/storage";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Job, InspectionItem } from "@/types";
@@ -86,6 +86,10 @@ export default function TechnicianDashboard() {
         ...selectedJob,
         inspectionItems: [...(selectedJob.inspectionItems || []), newItem]
       };
+      if (urls.length > 0 && JSON.stringify(updatedJob).length > MAX_ORDER_DATA_CHARS) {
+        toast.error(t('orderPhotoLimit'));
+        return;
+      }
       setSelectedJob(updatedJob);
       setNewItemName("");
       setNewItemNotes("");
@@ -475,9 +479,24 @@ export default function TechnicianDashboard() {
                               </div>
                             )}
                           </div>
-                          <Badge className={badgeColor}>
-                            {t(STATUS_MAP[item.status] || item.status)}
-                          </Badge>
+                          <div className="flex shrink-0 flex-col items-end gap-2">
+                            <Badge className={badgeColor}>
+                              {t(STATUS_MAP[item.status] || item.status)}
+                            </Badge>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isLogging}
+                              aria-label={`${t('removeLoggedItem')}: ${item.name}`}
+                              onClick={() => setSelectedJob({
+                                ...selectedJob,
+                                inspectionItems: selectedJob.inspectionItems.filter((logged) => logged.id !== item.id),
+                              })}
+                            >
+                              {t('removeLoggedItem')}
+                            </Button>
+                          </div>
                         </div>
                       );
                     })

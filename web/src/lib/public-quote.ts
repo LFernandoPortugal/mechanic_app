@@ -191,9 +191,14 @@ export function calculateQuoteApproval(
     }
     return { ...item, approved: decisions[item.id] as boolean };
   });
-  const declinedItems = inspectionItems.filter(
-    (item) => typeof item.price === "number" && item.price > 0 && item.approved === false,
-  );
+  // Photos stay in inspectionItems; copying them could exceed Firestore's 1 MiB document limit.
+  const declinedItems = inspectionItems
+    .filter((item) => typeof item.price === "number" && item.price > 0 && item.approved === false)
+    .map((item) => {
+      const declined = { ...item };
+      delete declined.mediaUrls;
+      return declined;
+    });
   const allParts = pricedItems.reduce((sum, item) => sum + (item.price ?? 0), 0);
   const approvedParts = pricedItems.reduce(
     (sum, item) => sum + (decisions[item.id] ? item.price ?? 0 : 0),

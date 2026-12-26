@@ -8,6 +8,7 @@ import { workshopFixture } from "../fixtures/jobs";
 
 const state = vi.hoisted(() => ({
   allowResetData: false,
+  loadFails: false,
   userProfile: { workshopId: "fixture-workshop" },
   updateWorkshopSettings: vi.fn(),
   resetWorkshopData: vi.fn(),
@@ -29,7 +30,10 @@ vi.mock("@/contexts/AuthContext", () => ({
   }),
 }));
 vi.mock("@/lib/db", () => ({
-  getWorkshopSettings: vi.fn(async () => ({ ...workshopFixture, allowResetData: state.allowResetData })),
+  getWorkshopSettings: vi.fn(async () => {
+    if (state.loadFails) throw new Error("offline");
+    return { ...workshopFixture, allowResetData: state.allowResetData };
+  }),
   updateWorkshopSettings: state.updateWorkshopSettings,
   resetWorkshopData: state.resetWorkshopData,
 }));
@@ -40,6 +44,7 @@ vi.mock("sonner", () => ({
 
 beforeEach(() => {
   state.allowResetData = false;
+  state.loadFails = false;
   state.updateWorkshopSettings.mockReset();
   state.updateWorkshopSettings.mockResolvedValue(undefined);
   state.resetWorkshopData.mockReset();
@@ -51,6 +56,13 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("SettingsPage", () => {
+  it("offers no form to save when the settings could not be read", async () => {
+    state.loadFails = true;
+    render(<SettingsPage />);
+    expect(await screen.findByRole("button", { name: "Reintentar" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guardar Configuración" })).toBeNull();
+  });
+
   it("saves only the workshop-editable settings", async () => {
     const user = userEvent.setup();
     render(<SettingsPage />);
@@ -70,7 +82,7 @@ describe("SettingsPage", () => {
       expect(state.updateWorkshopSettings).toHaveBeenCalledWith("fixture-workshop", {
         workshopName: "Taller QA",
         taxId: "RUC-FIXTURE",
-        phone: workshopFixture.phone || "+1 234 567 890",
+        phone: "",
         address: workshopFixture.address,
         logoUrl: workshopFixture.logoUrl,
         demoMode: true,

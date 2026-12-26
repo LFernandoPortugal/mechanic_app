@@ -302,5 +302,7 @@
   "settingsDesc": "Ajustes del taller, logo y datos para facturación.",
 
   "downloadReceipt": "Descargar Recibo de Pago (PDF)",
-  "liveUpdates": "En vivo"
+  "liveUpdates": "En vivo",
+  "removeLoggedItem": "Quitar",
+  "orderPhotoLimit": "La orden llegó al límite de fotos. Quita alguna foto o un punto con fotos para continuar."
 }

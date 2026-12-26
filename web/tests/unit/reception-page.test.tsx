@@ -166,6 +166,25 @@ describe("Reception", () => {
     expect(screen.getByText("Recepción completada")).toBeTruthy();
   }, 10_000);
 
+  it("starts the next reception without the previous customer's data", async () => {
+    const user = userEvent.setup();
+    render(<Reception />);
+    await fillRequiredReception(user);
+    await user.click(screen.getByRole("button", { name: "Frenos: LOW" }));
+    await user.click(screen.getByRole("switch", { name: "Documentos" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar firma fixture" }));
+    await user.click(screen.getByRole("button", { name: "Registrar y comenzar" }));
+    await user.click(await screen.findByRole("button", { name: "Registrar otro" }));
+
+    expect((screen.getByLabelText("Motivo de ingreso") as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByRole("switch", { name: "Documentos" }) as HTMLInputElement).checked).toBe(false);
+    await fillRequiredReception(user);
+    await user.click(screen.getByRole("button", { name: "Confirmar firma fixture" }));
+    await user.click(screen.getByRole("button", { name: "Registrar y comenzar" }));
+    await waitFor(() => expect(state.createJob).toHaveBeenCalledTimes(2));
+    expect(state.createJob.mock.calls[1][0].fluidAudit.brakeFluid).toBe("OK");
+  }, 15_000);
+
   it("limits reception evidence to four valid photos", async () => {
     const user = userEvent.setup();
     render(<Reception />);

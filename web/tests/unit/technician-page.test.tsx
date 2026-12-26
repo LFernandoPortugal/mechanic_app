@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   jobs: [] as ReturnType<typeof makeJob>[],
   updateJob: vi.fn(),
   assignTechnician: vi.fn(),
+  uploadJobImage: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -68,7 +69,7 @@ vi.mock("@/lib/db", () => ({
   assignTechnician: state.assignTechnician,
 }));
 
-vi.mock("@/lib/storage", () => ({ uploadJobImage: vi.fn() }));
+vi.mock("@/lib/storage", () => ({ uploadJobImage: state.uploadJobImage, MAX_ORDER_DATA_CHARS: 800_000 }));
 vi.mock("@/lib/whatsapp", () => ({ openWhatsAppStatusUpdate: vi.fn() }));
 
 vi.mock("sonner", () => ({
@@ -107,6 +108,25 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("TechnicianDashboard", () => {
+  it("rejects photos that would overflow the order and lets the technician remove an item", async () => {
+    const user = userEvent.setup();
+    state.uploadJobImage.mockResolvedValue("x".repeat(800_000));
+    render(<TechnicianDashboard />);
+    await user.click(screen.getByRole("button", { name: /QA-TECH-01/ }));
+    await user.type(screen.getByLabelText("Componente inspeccionado"), "Frenos");
+    await user.click(screen.getByRole("button", { name: "Falla" }));
+    const photos = screen.getByLabelText("Evidencia Fotográfica (Opcional)");
+    await user.upload(photos, new File(["x"], "x.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Registrar punto" }));
+    await waitFor(() => expect(state.toastError).toHaveBeenCalledWith("orderPhotoLimit"));
+    expect(screen.queryByRole("button", { name: "removeLoggedItem: Frenos" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "X" }));
+    await user.click(screen.getByRole("button", { name: "Registrar punto" }));
+    await user.click(await screen.findByRole("button", { name: "removeLoggedItem: Frenos" }));
+    expect(screen.queryByRole("button", { name: "removeLoggedItem: Frenos" })).toBeNull();
+  }, 15_000);
+
   it("blocks an empty diagnosis before any write", async () => {
     const user = userEvent.setup();
     render(<TechnicianDashboard />);

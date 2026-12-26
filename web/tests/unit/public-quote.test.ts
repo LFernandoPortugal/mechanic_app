@@ -139,3 +139,14 @@ describe("calculateQuoteApproval", () => {
     expect(result.inspectionItems[0].price).toBe(100);
   });
 });
+
+describe("declined evidence", () => {
+  it("keeps photos once so a declined quote stays under the document limit", () => {
+    const result = calculateQuoteApproval({
+      inspectionItems: [{ id: "a", name: "Frenos", status: "Critical", price: 10, mediaUrls: ["data:image/jpeg;base64,x"] }],
+      totalEstimate: 10,
+    }, { a: false });
+    expect(result.inspectionItems[0].mediaUrls).toHaveLength(1);
+    expect(result.declinedItems[0]).not.toHaveProperty("mediaUrls");
+  });
+});

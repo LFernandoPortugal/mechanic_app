@@ -17,10 +17,10 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function SettingsPage() {
   const { userProfile, loading: authLoading, refreshSettings } = useAuth();
   const [settings, setSettings] = useState({
-    name: "SGA Auto",
-    nit: "123456789-0",
-    phone: "+1 234 567 890",
-    address: "123 Mechanic St, Auto City",
+    name: "",
+    nit: "",
+    phone: "",
+    address: "",
     logoUrl: "",
     demoMode: false,
     currencySymbol: "S/.",
@@ -31,6 +31,7 @@ export default function SettingsPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Danger Zone / Reset States
   const [resetConfirmText, setResetConfirmText] = useState("");
@@ -48,13 +49,14 @@ export default function SettingsPage() {
         return;
       }
 
-      const data = await getWorkshopSettings(wId);
+      const data = await getWorkshopSettings(wId).catch(() => null);
+      setLoadFailed(!data);
       if (data) {
         setSettings({
           name: data.workshopName,
           nit: data.taxId,
-          phone: data.phone || "+1 234 567 890",
-          address: data.address || "123 Mechanic St, Auto City",
+          phone: data.phone || "",
+          address: data.address || "",
           logoUrl: data.logoUrl || "",
           demoMode: data.demoMode || false,
           currencySymbol: data.currencySymbol || "S/.",
@@ -141,6 +143,16 @@ export default function SettingsPage() {
     return <div className="min-h-screen p-6 text-center text-muted-foreground flex items-center justify-center">Cargando configuración...</div>;
   }
 
+  // Never show an editable form with defaults: saving it would overwrite the real settings.
+  if (loadFailed) {
+    return (
+      <div role="alert" className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
+        <p>No se pudo cargar la configuración del taller. Revisa tu conexión.</p>
+        <Button type="button" onClick={() => window.location.reload()}>Reintentar</Button>
+      </div>
+    );
+  }
+
   return (
     <ProtectedRoute allowedRoles={['ADMIN']}>
       <div className="flex justify-center text-foreground">
@@ -184,7 +196,6 @@ export default function SettingsPage() {
                       value={settings.nit}
                       onChange={e => setSettings({...settings, nit: e.target.value})}
                       placeholder="Ej. 12345678-9"
-                      required
                     />
                   </div>
 
