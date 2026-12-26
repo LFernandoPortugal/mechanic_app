@@ -16,6 +16,7 @@
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.5",
+    "@vercel/cli-config": { "zod": "^4.6.6" },
     "eslint-plugin-react-hooks": "7.0.1"
   },
   "dependencies": {
